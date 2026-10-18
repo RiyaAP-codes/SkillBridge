@@ -1,0 +1,9 @@
+
+.git
+target/
+frontend/node_modules/
+frontend/dist/
+node_modules/
+.env
+.env.*
+src/main/kotlin/resources/application.properties
