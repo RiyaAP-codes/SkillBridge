@@ -1,0 +1,120 @@
+{
+  "info": {
+    "name": "SkillBridge API",
+    "description": "Faculty demo collection for the local SkillBridge Spring Boot API. Register and log in first. All /api routes in this collection require a JWT except the explicit security tests; /register and /login are public. API responses are read from the configured MySQL database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{jwtToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081" },
+    { "key": "username", "value": "skillbridge.demo" },
+    { "key": "password", "value": "replace-with-a-password" },
+    { "key": "jwtToken", "value": "" },
+    { "key": "internshipId", "value": "" },
+    { "key": "skillId", "value": "" },
+    { "key": "goalId", "value": "" },
+    { "key": "milestoneId", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "achievementId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/register",
+            "description": "Public. Creates an account using the submitted username and BCrypt-encoded password."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Registration returns success', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Login (captures JWT)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/login",
+            "description": "Public. Saves the response token to the selected Postman environment variable jwtToken."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login returns a JWT', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.expect(body.token).to.be.a('string').and.not.empty;", "pm.environment.set('jwtToken', body.token);"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Internships (JWT required)",
+      "item": [
+        { "name": "List internships", "request": { "method": "GET", "url": "{{baseUrl}}/api/internships", "description": "JWT required. Returns internship rows stored in MySQL." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('List returns actual records', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Create internship", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"company\": \"Example Company\",\n  \"role\": \"Data Analyst Intern\",\n  \"requiredSkills\": \"SQL, Excel, Python\",\n  \"status\": \"SAVED\",\n  \"deadline\": \"2030-06-01\",\n  \"jobUrl\": \"https://example.org/jobs/123\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/internships", "description": "JWT required. Saves the internship to MySQL and stores its returned id as internshipId." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created', () => pm.response.to.have.status(201));", "pm.environment.set('internshipId', pm.response.json().id);"] } }] },
+        { "name": "Get internship", "request": { "method": "GET", "url": "{{baseUrl}}/api/internships/{{internshipId}}", "description": "JWT required." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Found', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Update internship", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"company\": \"Example Company\",\n  \"role\": \"Data Analyst Intern\",\n  \"requiredSkills\": \"SQL, Excel, Python, Tableau\",\n  \"status\": \"APPLIED\",\n  \"deadline\": \"2030-06-01\",\n  \"jobUrl\": \"https://example.org/jobs/123\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/internships/{{internshipId}}", "description": "JWT required." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Updated', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Delete internship", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/internships/{{internshipId}}", "description": "JWT required. Deletes only the selected internship." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deleted', () => pm.response.to.have.status(204));"] } }] }
+      ]
+    },
+    {
+      "name": "Skills and progress (JWT required)",
+      "item": [
+        { "name": "List my skills", "request": { "method": "GET", "url": "{{baseUrl}}/api/skills", "description": "JWT required. Returns only the authenticated student's skills." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Skills returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Create skill", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Python\",\n  \"category\": \"Programming\",\n  \"currentLevel\": \"BEGINNER\",\n  \"targetLevel\": \"ADVANCED\",\n  \"hours\": 2\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/skills", "description": "JWT required. Proficiency values: BEGINNER, INTERMEDIATE, ADVANCED. Stores returned id as skillId." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Skill saved', () => pm.response.to.have.status(200));", "pm.environment.set('skillId', pm.response.json().id);"] } }] },
+        { "name": "Get skill", "request": { "method": "GET", "url": "{{baseUrl}}/api/skills/{{skillId}}", "description": "JWT required. A different owner receives 404." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Skill found', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Update skill", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Python\",\n  \"category\": \"Programming\",\n  \"currentLevel\": \"INTERMEDIATE\",\n  \"targetLevel\": \"ADVANCED\",\n  \"hours\": 5.5\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/skills/{{skillId}}", "description": "JWT required. Level/hour changes append a progress snapshot." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Skill updated', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Log practice", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"proficiencyLevel\": \"INTERMEDIATE\",\n  \"hoursLogged\": 1.5\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/skills/{{skillId}}/progress", "description": "JWT required. Adds hours and a timestamped proficiency snapshot." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Practice logged', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Get skill progress history", "request": { "method": "GET", "url": "{{baseUrl}}/api/skills/{{skillId}}/progress", "description": "JWT required." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('History returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Delete skill", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/skills/{{skillId}}", "description": "JWT required. Deletes this owner's skill and its progress history." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deleted', () => pm.response.to.have.status(204));"] } }] }
+      ]
+    },
+    {
+      "name": "Skill-gap analysis (JWT required)",
+      "item": [
+        { "name": "List supported roles", "request": { "method": "GET", "url": "{{baseUrl}}/api/skill-gaps/roles", "description": "JWT required. Role requirements are defined in the backend, not fetched from an external market source." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Role catalog returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Analyze Web Developer readiness", "request": { "method": "GET", "url": "{{baseUrl}}/api/skill-gaps?role=Web%20Developer", "description": "JWT required. Reports equal-weight readiness score, matched skills, missing skills, proficiency gaps, and rule-based recommendations." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Analysis returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.have.property('readinessScore');", "pm.expect(pm.response.json()).to.have.property('scoringExplanation');"] } }] }
+      ]
+    },
+    {
+      "name": "Learning goals and milestones (JWT required)",
+      "item": [
+        { "name": "List goals", "request": { "method": "GET", "url": "{{baseUrl}}/api/goals", "description": "JWT required. Goals are private to the authenticated student." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Goals returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Create goal", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Build a data dashboard\",\n  \"targetSkill\": \"Data Visualization\",\n  \"description\": \"Create and publish a small dashboard project.\",\n  \"deadline\": \"2030-07-01\",\n  \"completed\": false\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/goals", "description": "JWT required. Stores returned id as goalId." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Goal saved', () => pm.response.to.have.status(200));", "pm.environment.set('goalId', pm.response.json().id);"] } }] },
+        { "name": "Get goal", "request": { "method": "GET", "url": "{{baseUrl}}/api/goals/{{goalId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Goal found', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Update goal", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Publish a data dashboard\",\n  \"targetSkill\": \"Data Visualization\",\n  \"description\": \"Build, test, and publish the dashboard.\",\n  \"deadline\": \"2030-07-15\",\n  \"completed\": false\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/goals/{{goalId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Goal updated', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Add milestone", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Build first dashboard view\",\n  \"completed\": false,\n  \"hoursLogged\": 2\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/goals/{{goalId}}/milestones", "description": "JWT required. Goal hoursLogged is recalculated from its milestones. Stores returned id as milestoneId." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Milestone saved', () => pm.response.to.have.status(200));", "pm.environment.set('milestoneId', pm.response.json().id);"] } }] },
+        { "name": "List milestones", "request": { "method": "GET", "url": "{{baseUrl}}/api/goals/{{goalId}}/milestones" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Milestones returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Update milestone", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Build and publish first view\",\n  \"completed\": true,\n  \"hoursLogged\": 3.5\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/goals/{{goalId}}/milestones/{{milestoneId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Milestone updated', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Delete milestone", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/goals/{{goalId}}/milestones/{{milestoneId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Milestone deleted', () => pm.response.to.have.status(204));"] } }] },
+        { "name": "Delete goal", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/goals/{{goalId}}", "description": "JWT required. Removes the goal and its milestones." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Goal deleted', () => pm.response.to.have.status(204));"] } }] }
+      ]
+    },
+    {
+      "name": "Projects and certificates (JWT required)",
+      "item": [
+        { "name": "List projects", "request": { "method": "GET", "url": "{{baseUrl}}/api/projects" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Projects returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Create project", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Campus Data Explorer\",\n  \"description\": \"An interactive view of campus data.\",\n  \"technologies\": \"React, SQL, Python\",\n  \"projectUrl\": \"https://example.org/project\",\n  \"completedDate\": \"2030-04-15\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/projects", "description": "JWT required. Stores returned id as projectId." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Project saved', () => pm.response.to.have.status(200));", "pm.environment.set('projectId', pm.response.json().id);"] } }] },
+        { "name": "Get project", "request": { "method": "GET", "url": "{{baseUrl}}/api/projects/{{projectId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Project found', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Update project", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Campus Data Explorer\",\n  \"description\": \"Interactive dashboard deployed online.\",\n  \"technologies\": \"React, SQL, Python, CSS\",\n  \"projectUrl\": \"https://example.org/project\",\n  \"completedDate\": \"2030-04-20\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/projects/{{projectId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Project updated', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Delete project", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/projects/{{projectId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Project deleted', () => pm.response.to.have.status(204));"] } }] },
+        { "name": "List certificates and achievements", "request": { "method": "GET", "url": "{{baseUrl}}/api/achievements" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Achievements returned', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json()).to.be.an('array');"] } }] },
+        { "name": "Create certificate", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"kind\": \"CERTIFICATE\",\n  \"title\": \"SQL Foundations\",\n  \"issuer\": \"Example Academy\",\n  \"credentialUrl\": \"https://example.org/credential\",\n  \"issuedDate\": \"2030-03-01\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/achievements", "description": "JWT required. kind must be CERTIFICATE or ACHIEVEMENT. Stores returned id as achievementId." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Achievement saved', () => pm.response.to.have.status(200));", "pm.environment.set('achievementId', pm.response.json().id);"] } }] },
+        { "name": "Update certificate or achievement", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"kind\": \"ACHIEVEMENT\",\n  \"title\": \"Data Analysis Capstone\",\n  \"issuer\": \"Example Academy\",\n  \"credentialUrl\": \"https://example.org/credential\",\n  \"issuedDate\": \"2030-03-05\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/achievements/{{achievementId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Achievement updated', () => pm.response.to.have.status(200));"] } }] },
+        { "name": "Delete certificate or achievement", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/achievements/{{achievementId}}" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Achievement deleted', () => pm.response.to.have.status(204));"] } }] }
+      ]
+    },
+    {
+      "name": "Security and validation (JWT required where stated)",
+      "item": [
+        { "name": "Missing token is rejected", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/skills", "description": "Expected 401. This request intentionally sends no Authorization header." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing token receives 401', () => pm.response.to.have.status(401));"] } }] },
+        { "name": "Invalid token is rejected", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer invalid-token" }], "url": "{{baseUrl}}/api/goals", "description": "Expected 401. Overrides the collection token with an invalid JWT." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid token receives 401', () => pm.response.to.have.status(401));"] } }] },
+        { "name": "Skill validation rejects negative hours", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Invalid Hours Check\",\n  \"category\": \"Testing\",\n  \"currentLevel\": \"BEGINNER\",\n  \"targetLevel\": \"ADVANCED\",\n  \"hours\": -1\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/skills", "description": "JWT required. Expected HTTP 400 from request validation." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid skill data receives 400', () => pm.response.to.have.status(400));"] } }] },
+        { "name": "Owned skill not found", "request": { "method": "GET", "url": "{{baseUrl}}/api/skills/999999999", "description": "JWT required. Expected 404 when the ID does not exist or belongs to another student." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing or private skill receives 404', () => pm.response.to.have.status(404));"] } }] }
+      ]
+    }
+  ]
+}
